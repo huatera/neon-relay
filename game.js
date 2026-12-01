@@ -31,7 +31,10 @@
   window.addEventListener('keydown', onKeyDown);
   window.addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
   window.addEventListener('blur', () => { if (state.mode === 'playing') pause(); });
-  startButton.addEventListener('click', startGame);
+  startButton.addEventListener('click', () => {
+    if (state.mode === 'paused') resume();
+    else if (state.mode !== 'playing') startGame();
+  });
   pauseButton.addEventListener('click', () => state.mode === 'playing' ? pause() : state.mode === 'paused' ? resume() : null);
   soundButton.addEventListener('click', () => { state.sound = !state.sound; soundButton.style.color = state.sound ? 'var(--cyan)' : ''; if (state.sound) beep(520, .07, 'sine', .03); });
 
@@ -60,7 +63,10 @@
     const key = e.key.toLowerCase();
     if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(key)) e.preventDefault();
     keys.add(key);
-    if (key === 'enter' && state.mode !== 'playing') startGame();
+    if (key === 'enter') {
+      if (state.mode === 'paused') resume();
+      else if (state.mode !== 'playing') startGame();
+    }
     if (key === 'p' || key === 'escape') { if (state.mode === 'playing') pause(); else if (state.mode === 'paused') resume(); }
   }
   function startGame() {
