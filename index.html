@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#080b18">
+  <meta name="description" content="驾驶光梭穿越陨石雨，收集能量，挑战你的最高分。">
+  <title>霓虹躲避场 · NEON RELAY</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="霓虹躲避场首页"><span class="brand-mark">✳</span><span>NEON <b>RELAY</b></span></a>
+      <div class="top-note"><span class="live-dot"></span> ARCADE · 001</div>
+      <button class="sound-button" id="sound-button" type="button" aria-label="开启或关闭音效" title="音效开 / 关">♫ <span>音效</span></button>
+    </header>
+
+    <section class="game-layout" aria-label="游戏区域">
+      <aside class="side-copy left-copy">
+        <span class="eyebrow">生存挑战 / 01</span>
+        <h1>别被<br><em>击中。</em></h1>
+        <p>穿过陨石雨，收集失落的能量核心。撑得越久，速度越快。</p>
+        <div class="key-guide"><span class="key">W</span><span class="key">A</span><span class="key">S</span><span class="key">D</span><small>或方向键移动</small></div>
+      </aside>
+
+      <div class="cabinet">
+        <div class="cabinet-head">
+          <div class="game-title"><span class="signal"></span> SECTOR 07 <span class="slash">/</span> DEEP SPACE</div>
+          <div class="best">BEST <strong id="best-score">00000</strong></div>
+        </div>
+        <div class="canvas-wrap" id="canvas-wrap">
+          <canvas id="game" aria-label="霓虹躲避场游戏画面"></canvas>
+          <div class="scanlines" aria-hidden="true"></div>
+          <section class="overlay" id="overlay">
+            <div class="overlay-card">
+              <div class="orbit-icon"><span>✳</span></div>
+              <p class="eyebrow" id="overlay-eyebrow">信号已连接 · 准备就绪</p>
+              <h2 id="overlay-title">进入<br><em>躲避场</em></h2>
+              <p class="overlay-description" id="overlay-description">躲开陨石，收集能量核心。<br>你能坚持多久？</p>
+              <button class="start-button" id="start-button" type="button"><span id="button-label">开始游戏</span><span class="button-arrow">↗</span></button>
+              <span class="micro-copy">按 ENTER 开始 <i>·</i> P 暂停</span>
+            </div>
+          </section>
+          <div class="pause-hint" id="pause-hint">P · 暂停</div>
+          <div class="touch-controls" aria-label="触控移动">
+            <button data-dir="up" aria-label="向上">↑</button>
+            <div><button data-dir="left" aria-label="向左">←</button><button data-dir="down" aria-label="向下">↓</button><button data-dir="right" aria-label="向右">→</button></div>
+          </div>
+        </div>
+        <div class="hud">
+          <div class="hud-block"><span class="hud-label">得分</span><strong id="score">00000</strong></div>
+          <div class="hud-block core-count"><span class="hud-label">能量核心</span><strong><span class="core-glyph">✳</span><span id="cores">00</span></strong></div>
+          <div class="hud-block status-block"><span class="hud-label">飞行状态</span><strong id="status">待命中</strong></div>
+          <button class="pause-button" id="pause-button" type="button" aria-label="暂停游戏">Ⅱ</button>
+        </div>
+      </div>
+
+      <aside class="side-copy right-copy">
+        <div class="mission-tag">MISSION<br><strong>DON’T GET HIT</strong></div>
+        <div class="tip-card"><span class="tip-icon">✦</span><p>能量核心</p><small>收集它们，拿到额外分数</small></div>
+        <div class="tip-card danger"><span class="tip-icon">⌁</span><p>陨石带</p><small>轨迹会越来越密集</small></div>
+      </aside>
+    </section>
+
+    <footer class="footer"><span>一局再一局。</span><span>© NEON RELAY <i>·</i> BUILT FOR THE VOID</span><a href="https://github.com/huatera/neon-relay" target="_blank" rel="noreferrer">SOURCE ↗</a></footer>
+  </main>
+  <script src="game.js"></script>
+</body>
+</html>
