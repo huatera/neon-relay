@@ -17,7 +17,7 @@
   const pauseButton = document.querySelector('#pause-button');
   const soundButton = document.querySelector('#sound-button');
 
-  const state = { mode: 'ready', score: 0, cores: 0, best: loadBest(), elapsed: 0, lastTime: 0, spawn: 0, coreSpawn: 0, shake: 0, sound: false };
+  const state = { mode: 'ready', score: 0, cores: 0, shieldCharges: 0, best: loadBest(), elapsed: 0, lastTime: 0, spawn: 0, coreSpawn: 0, shake: 0, sound: false };
   const player = { x: 0, y: 0, r: 9, speed: 260, trail: [] };
   const keys = new Set();
   const asteroids = [];
@@ -70,9 +70,9 @@
     if (key === 'p' || key === 'escape') { if (state.mode === 'playing') pause(); else if (state.mode === 'paused') resume(); }
   }
   function startGame() {
-    state.mode = 'playing'; state.score = 0; state.cores = 0; state.elapsed = 0; state.spawn = .4; state.coreSpawn = 3; state.shake = 0;
+    state.mode = 'playing'; state.score = 0; state.cores = 0; state.shieldCharges = 0; state.elapsed = 0; state.spawn = .4; state.coreSpawn = 3; state.shake = 0;
     asteroids.length = 0; cores.length = 0; particles.length = 0; player.x = width / 2; player.y = height * .75; player.trail.length = 0;
-    scoreNode.textContent = pad(0); coresNode.textContent = '00'; statusNode.textContent = '加速中';
+    scoreNode.textContent = pad(0); coresNode.textContent = '00'; statusNode.textContent = '充能中';
     overlay.classList.add('hidden');
   }
   function pause() { state.mode = 'paused'; setOverlay('信号暂时中断', '暂停<br><em>一下</em>', '深呼吸。陨石带会等你回来。', '继续游戏'); }
@@ -111,12 +111,33 @@
     for (let i = asteroids.length - 1; i >= 0; i--) {
       const a = asteroids[i]; a.y += (fallSpeed + a.extra) * dt; a.rot += a.spin * dt;
       if (a.y > height + a.r + 10) { asteroids.splice(i, 1); continue; }
-      if (distance(player.x, player.y, a.x, a.y) < player.r + a.r * .72) { endGame(); return; }
+      if (distance(player.x, player.y, a.x, a.y) < player.r + a.r * .72) {
+        if (state.shieldCharges > 0) {
+          state.shieldCharges--;
+          asteroids.splice(i, 1);
+          state.score += 50;
+          state.shake = 2.5;
+          burst(player.x, player.y, '#74f7e4', 20);
+          statusNode.textContent = state.shieldCharges ? `护盾 ×${state.shieldCharges}` : '充能中';
+          beep(820, .13, 'triangle', .045);
+          continue;
+        }
+        endGame(); return;
+      }
     }
     for (let i = cores.length - 1; i >= 0; i--) {
       const c = cores[i]; c.y += (fallSpeed * .72) * dt; c.phase += dt * 4;
       if (c.y > height + 12) { cores.splice(i, 1); continue; }
-      if (distance(player.x, player.y, c.x, c.y) < player.r + c.r + 3) { cores.splice(i, 1); state.cores++; state.score += 125; coresNode.textContent = String(state.cores).padStart(2, '0'); burst(c.x, c.y, '#74f7e4', 12); beep(680 + Math.min(state.cores * 30, 400), .08, 'sine', .035); }
+      if (distance(player.x, player.y, c.x, c.y) < player.r + c.r + 3) {
+        cores.splice(i, 1); state.cores++; state.score += 125; coresNode.textContent = String(state.cores).padStart(2, '0');
+        burst(c.x, c.y, '#74f7e4', 12);
+        if (state.cores % 3 === 0) {
+          state.shieldCharges = Math.min(3, state.shieldCharges + 1);
+          statusNode.textContent = `护盾 ×${state.shieldCharges}`;
+          burst(c.x, c.y, '#a9fff3', 18);
+          beep(940, .16, 'sine', .045);
+        } else beep(680 + Math.min(state.cores * 30, 400), .08, 'sine', .035);
+      }
     }
     for (let i = particles.length - 1; i >= 0; i--) { const p = particles[i]; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; if (p.life <= 0) particles.splice(i, 1); }
     state.shake = Math.max(0, state.shake - dt * 18);
@@ -163,6 +184,10 @@
   function drawPlayer(now) {
     for (let i = player.trail.length - 1; i >= 0; i--) { const t = player.trail[i]; ctx.globalAlpha = (1 - i / player.trail.length) * .22; ctx.fillStyle = '#74f7e4'; ctx.beginPath(); ctx.arc(t.x, t.y, 2 + (1 - i / player.trail.length) * 3, 0, Math.PI * 2); ctx.fill(); }
     ctx.globalAlpha = 1; ctx.save(); ctx.translate(player.x, player.y); const tilt = (keys.has('a') || keys.has('arrowleft') ? -.13 : 0) + (keys.has('d') || keys.has('arrowright') ? .13 : 0); ctx.rotate(tilt);
+    if (state.shieldCharges > 0) {
+      ctx.beginPath(); ctx.arc(0, 0, 17 + Math.sin(now * .008) * 1.5, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(116,247,228,.72)'; ctx.lineWidth = 1.2; ctx.shadowColor = '#74f7e4'; ctx.shadowBlur = 13; ctx.stroke(); ctx.shadowBlur = 0;
+    }
     ctx.shadowColor = '#74f7e4'; ctx.shadowBlur = 16; ctx.fillStyle = '#a5fff3'; ctx.strokeStyle = '#74f7e4'; ctx.lineWidth = 1.2;
     ctx.beginPath(); ctx.moveTo(0, -12); ctx.lineTo(9, 9); ctx.lineTo(0, 5); ctx.lineTo(-9, 9); ctx.closePath(); ctx.fill(); ctx.stroke();
     ctx.shadowBlur = 0; ctx.beginPath(); ctx.moveTo(-3, 9); ctx.lineTo(0, 13 + Math.random() * 5); ctx.lineTo(3, 9); ctx.fillStyle = '#ffb86b'; ctx.fill(); ctx.restore();
