@@ -27,8 +27,9 @@ function createGame() {
   function element() {
     const item = {
       textContent: '', innerHTML: '', style: {}, dataset: {}, handlers: {},
-      classes: new Set(),
+      classes: new Set(), attributes: {},
       addEventListener(type, handler) { this.handlers[type] = handler; },
+      setAttribute(name, value) { this.attributes[name] = value; },
       getBoundingClientRect() { return { width: 800, height: 500 }; },
       getContext() { return context; },
     };
@@ -45,6 +46,7 @@ function createGame() {
     'overlay-title', 'overlay-eyebrow', 'overlay-description', 'score',
     'cores', 'best-score', 'status', 'pause-button', 'sound-button',
   ]) ids[id] = element();
+  ids['pause-button'].attributes['aria-label'] = '暂停游戏';
 
   const document = {
     hidden: false,
@@ -139,4 +141,19 @@ test('holding P or Escape does not repeatedly toggle pause', () => {
 
   app.windowHandlers.keydown({ key: 'Escape', repeat: false, preventDefault() {} });
   assert.equal(app.game.state.mode, 'playing');
+});
+
+test('pause button label follows its current action', () => {
+  const app = createGame();
+  const button = app.ids['pause-button'];
+  assert.equal(button.attributes['aria-label'], '暂停游戏');
+
+  app.ids['start-button'].handlers.click();
+  button.handlers.click();
+  assert.equal(app.game.state.mode, 'paused');
+  assert.equal(button.attributes['aria-label'], '继续游戏');
+
+  button.handlers.click();
+  assert.equal(app.game.state.mode, 'playing');
+  assert.equal(button.attributes['aria-label'], '暂停游戏');
 });
