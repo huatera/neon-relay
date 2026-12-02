@@ -1,0 +1,142 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const test = require('node:test');
+
+const gameSource = fs.readFileSync(path.join(__dirname, '..', 'game.js'), 'utf8');
+
+function createGame() {
+  let clock = 0;
+  const frames = [];
+  const windowHandlers = {};
+  const documentHandlers = {};
+  const context = new Proxy({
+    createLinearGradient() { return { addColorStop() {} }; },
+  }, {
+    get(target, key) {
+      if (!(key in target)) target[key] = () => {};
+      return target[key];
+    },
+    set(target, key, value) {
+      target[key] = value;
+      return true;
+    },
+  });
+
+  function element() {
+    const item = {
+      textContent: '', innerHTML: '', style: {}, dataset: {}, handlers: {},
+      classes: new Set(),
+      addEventListener(type, handler) { this.handlers[type] = handler; },
+      getBoundingClientRect() { return { width: 800, height: 500 }; },
+      getContext() { return context; },
+    };
+    item.classList = {
+      add(name) { item.classes.add(name); },
+      remove(name) { item.classes.delete(name); },
+    };
+    return item;
+  }
+
+  const ids = {};
+  for (const id of [
+    'game', 'canvas-wrap', 'overlay', 'start-button', 'button-label',
+    'overlay-title', 'overlay-eyebrow', 'overlay-description', 'score',
+    'cores', 'best-score', 'status', 'pause-button', 'sound-button',
+  ]) ids[id] = element();
+
+  const document = {
+    hidden: false,
+    addEventListener(type, handler) { documentHandlers[type] = handler; },
+    querySelector(selector) { return ids[selector.slice(1)]; },
+    querySelectorAll() { return []; },
+  };
+  const window = {
+    devicePixelRatio: 1,
+    addEventListener(type, handler) { windowHandlers[type] = handler; },
+  };
+  const instrumentedSource = gameSource.replace(
+    '  let lastFrame = 0;',
+    '  window.__gameTest = { state, asteroids, keys, player };\n  let lastFrame = 0;',
+  );
+
+  vm.runInNewContext(instrumentedSource, {
+    window,
+    document,
+    localStorage: { getItem() { return '0'; }, setItem() {} },
+    performance: { now() { return clock; } },
+    requestAnimationFrame(callback) { frames.push(callback); },
+    Math,
+    Number,
+    Set,
+    String,
+  });
+
+  function step(now) {
+    clock = now;
+    const frame = frames.shift();
+    assert.ok(frame, 'animation frame was scheduled');
+    frame(now);
+  }
+
+  return {
+    document,
+    documentHandlers,
+    ids,
+    step,
+    windowHandlers,
+    game: window.__gameTest,
+  };
+}
+
+test('background pause preserves the run and clears held controls', () => {
+  const app = createGame();
+  app.step(16);
+  app.ids['start-button'].handlers.click();
+  for (let time = 32; time <= 1032; time += 16) app.step(time);
+
+  const { state, asteroids, keys, player } = app.game;
+  assert.equal(state.mode, 'playing');
+  assert.ok(state.score > 0);
+  assert.ok(asteroids.length > 0);
+
+  app.windowHandlers.keydown({ key: 'ArrowRight', repeat: false, preventDefault() {} });
+  const playerX = player.x;
+  app.document.hidden = true;
+  app.documentHandlers.visibilitychange();
+
+  assert.equal(state.mode, 'paused');
+  assert.equal(keys.size, 0);
+  const pausedScore = state.score;
+  const pausedScene = asteroids.map(({ x, y, r }) => ({ x, y, r }));
+
+  for (let time = 1048; time <= 2040; time += 16) app.step(time);
+  assert.equal(state.score, pausedScore);
+  assert.deepEqual(asteroids.map(({ x, y, r }) => ({ x, y, r })), pausedScene);
+
+  app.document.hidden = false;
+  app.documentHandlers.visibilitychange();
+  assert.equal(state.mode, 'paused', 'becoming visible does not auto-resume');
+  app.ids['start-button'].handlers.click();
+  app.step(2056);
+
+  assert.equal(state.mode, 'playing');
+  assert.ok(state.score > pausedScore);
+  assert.equal(player.x, playerX, 'a lost keyup does not leave movement stuck');
+  assert.ok(asteroids.some((asteroid, index) => asteroid.y !== pausedScene[index]?.y));
+});
+
+test('holding P or Escape does not repeatedly toggle pause', () => {
+  const app = createGame();
+  app.ids['start-button'].handlers.click();
+
+  app.windowHandlers.keydown({ key: 'p', repeat: false, preventDefault() {} });
+  assert.equal(app.game.state.mode, 'paused');
+  app.windowHandlers.keydown({ key: 'p', repeat: true, preventDefault() {} });
+  app.windowHandlers.keydown({ key: 'Escape', repeat: true, preventDefault() {} });
+  assert.equal(app.game.state.mode, 'paused');
+
+  app.windowHandlers.keydown({ key: 'Escape', repeat: false, preventDefault() {} });
+  assert.equal(app.game.state.mode, 'playing');
+});
