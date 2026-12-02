@@ -143,6 +143,26 @@ test('holding P or Escape does not repeatedly toggle pause', () => {
   assert.equal(app.game.state.mode, 'playing');
 });
 
+test('holding Enter does not restart a finished run repeatedly', () => {
+  const app = createGame();
+  const { state, asteroids } = app.game;
+  state.mode = 'over';
+  state.score = 4321;
+  state.cores = 4;
+  asteroids.push({ x: 20, y: 30, r: 8 });
+
+  app.windowHandlers.keydown({ key: 'Enter', repeat: true, preventDefault() {} });
+  assert.equal(state.mode, 'over');
+  assert.equal(state.score, 4321);
+  assert.equal(state.cores, 4);
+  assert.equal(asteroids.length, 1);
+
+  app.windowHandlers.keydown({ key: 'Enter', repeat: false, preventDefault() {} });
+  assert.equal(state.mode, 'playing');
+  assert.equal(state.score, 0);
+  assert.equal(asteroids.length, 0);
+});
+
 test('pause button label follows its current action', () => {
   const app = createGame();
   const button = app.ids['pause-button'];
