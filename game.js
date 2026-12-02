@@ -69,6 +69,7 @@
   }
   function onKeyDown(e) {
     const key = e.key.toLowerCase();
+    if ((key === 'p' || key === 'escape') && e.repeat) return;
     if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(key)) e.preventDefault();
     keys.add(key);
     if (key === 'enter') {
