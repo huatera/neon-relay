@@ -6,3 +6,5 @@
 @media(max-height:700px) and (min-width:651px){.game-layout{min-height:auto;padding:20px 0}.canvas-wrap{aspect-ratio:1.85}.overlay-card{transform:scale(.82)}.footer{height:43px}}
 
 .top-actions{display:flex;align-items:center;gap:8px}.install-button{border:1px solid #28304a;background:transparent;color:#aeb6d1;padding:9px 12px;font:10px var(--mono);letter-spacing:.12em;cursor:pointer}.install-button:hover{border-color:var(--cyan);color:var(--cyan)}.install-button[hidden]{display:none}@media(max-width:650px){.top-actions{gap:5px}.install-button{padding:7px 9px}.install-button span{display:none}}
+
+@media(max-width:650px){.shell{padding:env(safe-area-inset-top,0px) max(16px,env(safe-area-inset-right,0px)) env(safe-area-inset-bottom,0px) max(16px,env(safe-area-inset-left,0px))}}
