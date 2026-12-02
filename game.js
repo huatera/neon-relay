@@ -30,7 +30,15 @@
   window.addEventListener('resize', resize);
   window.addEventListener('keydown', onKeyDown);
   window.addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
-  window.addEventListener('blur', () => { if (state.mode === 'playing') pause(); });
+  window.addEventListener('blur', () => {
+    keys.clear();
+    if (state.mode === 'playing') pause();
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) return;
+    keys.clear();
+    if (state.mode === 'playing') pause();
+  });
   startButton.addEventListener('click', () => {
     if (state.mode === 'paused') resume();
     else if (state.mode !== 'playing') startGame();
@@ -75,7 +83,7 @@
     scoreNode.textContent = pad(0); coresNode.textContent = '00'; statusNode.textContent = '充能中';
     overlay.classList.add('hidden');
   }
-  function pause() { state.mode = 'paused'; setOverlay('信号暂时中断', '暂停<br><em>一下</em>', '深呼吸。陨石带会等你回来。', '继续游戏'); }
+  function pause() { keys.clear(); state.mode = 'paused'; setOverlay('信号暂时中断', '暂停<br><em>一下</em>', '深呼吸。陨石带会等你回来。', '继续游戏'); }
   function resume() { state.mode = 'playing'; overlay.classList.add('hidden'); lastFrame = performance.now(); }
   function setOverlay(kicker, heading, copy, button) {
     eyebrow.textContent = kicker; title.innerHTML = heading; description.innerHTML = copy; buttonLabel.textContent = button; overlay.classList.remove('hidden');
