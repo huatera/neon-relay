@@ -1,4 +1,4 @@
-const CACHE_NAME = 'neon-relay-v2';
+const CACHE_NAME = 'neon-relay-v3';
 const APP_FILES = [
   './',
   './index.html',
