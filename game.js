@@ -110,6 +110,7 @@
   }
 
   function update(dt) {
+    if (state.mode === 'over') { updateEffects(dt); return; }
     if (state.mode !== 'playing') return;
     state.elapsed += dt;
     const speed = player.speed;
@@ -158,9 +159,12 @@
         } else beep(680 + Math.min(state.cores * 30, 400), .08, 'sine', .035);
       }
     }
+    updateEffects(dt);
+    scoreNode.textContent = pad(state.score);
+  }
+  function updateEffects(dt) {
     for (let i = particles.length - 1; i >= 0; i--) { const p = particles[i]; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; if (p.life <= 0) particles.splice(i, 1); }
     state.shake = Math.max(0, state.shake - dt * 18);
-    scoreNode.textContent = pad(state.score);
   }
   function spawnAsteroid() {
     const r = 8 + Math.random() * 13;

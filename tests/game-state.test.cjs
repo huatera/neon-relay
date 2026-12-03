@@ -60,7 +60,7 @@ function createGame() {
   };
   const instrumentedSource = gameSource.replace(
     '  let lastFrame = 0;',
-    '  window.__gameTest = { state, asteroids, keys, player };\n  let lastFrame = 0;',
+    '  window.__gameTest = { state, asteroids, keys, particles, player };\n  let lastFrame = 0;',
   );
 
   vm.runInNewContext(instrumentedSource, {
@@ -176,4 +176,29 @@ test('pause button label follows its current action', () => {
   button.handlers.click();
   assert.equal(app.game.state.mode, 'playing');
   assert.equal(button.attributes['aria-label'], '暂停游戏');
+});
+
+test('game-over effects finish while the scene and score stay frozen', () => {
+  const app = createGame();
+  app.step(16);
+  app.ids['start-button'].handlers.click();
+  const { state, asteroids, particles, player } = app.game;
+  state.score = 123;
+  asteroids.push({ x: player.x, y: player.y, r: 20, rot: 0, spin: 0, extra: 0 });
+
+  app.step(32);
+  assert.equal(state.mode, 'over');
+  const finalScore = state.score;
+  assert.ok(finalScore >= 123);
+  assert.ok(particles.length > 0);
+  const particlePosition = { x: particles[0].x, y: particles[0].y };
+  const asteroidY = asteroids[0].y;
+  const shake = state.shake;
+
+  app.step(48);
+
+  assert.notDeepEqual({ x: particles[0].x, y: particles[0].y }, particlePosition);
+  assert.equal(asteroids[0].y, asteroidY);
+  assert.equal(state.score, finalScore);
+  assert.ok(state.shake < shake);
 });
